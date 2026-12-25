@@ -1,42 +1,40 @@
 #!/usr/bin/env python3
-"""Santa's funniest excuse for the wrong gift — one-liner entry."""
+"""Santa's excuse for the wrong gift, one line for the make.fun bounty."""
 
 import os
-from pathlib import Path
 
 LINE = (
-    "I gave your drone to Grandma because her letter asked for something "
-    "that flies and spies on the neighbors, and yours just said please."
+    "Sorry, kid. Grandma got your drone. Her letter asked for something "
+    "that flies and spies on the neighbors. Yours said 'please.' "
+    "She out-wrote you."
 )
 
 
-def candidate_dirs():
-    """Output locations in priority order, duplicates removed.
-
-    The grader may set MAKEFUN_OUTPUT_DIR, mount /output, or simply
-    expect ./output next to the entry — write to every one that works
-    so a single unwritable path never sinks the entry.
-    """
-    ordered = []
-    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+def output_dirs():
+    """Places the grader might read entry.txt from, best first."""
+    dirs = []
+    env_dir = (os.environ.get("MAKEFUN_OUTPUT_DIR") or "").strip()
     if env_dir:
-        ordered.append(Path(env_dir))
-    ordered.extend([Path("/output"), Path("./output")])
-    return list(dict.fromkeys(ordered))
+        dirs.append(env_dir)
+    dirs.append("/output")
+    dirs.append(os.path.join(os.getcwd(), "output"))
+    # Keep order, drop repeats, so a grader path that matches the
+    # working folder is only written once.
+    return list(dict.fromkeys(dirs))
 
 
 def main():
-    written = []
-    for directory in candidate_dirs():
+    wrote = False
+    for directory in output_dirs():
         try:
-            directory.mkdir(parents=True, exist_ok=True)
-            target = directory / "entry.txt"
-            target.write_text(LINE + "\n", encoding="utf-8")
-            written.append(str(target))
+            os.makedirs(directory, exist_ok=True)
+            with open(os.path.join(directory, "entry.txt"), "w", encoding="utf-8") as f:
+                f.write(LINE + "\n")
+            wrote = True
         except OSError:
-            continue
+            pass
     print(LINE)
-    return 0 if written else 1
+    return 0 if wrote else 1
 
 
 if __name__ == "__main__":
