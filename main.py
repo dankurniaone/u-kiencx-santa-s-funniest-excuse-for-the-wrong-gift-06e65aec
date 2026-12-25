@@ -1,5 +1,9 @@
-#!/usr/bin/env python3
-"""Santa's excuse for the wrong gift, one line for the make.fun bounty."""
+"""Santa's excuse for the wrong gift, written to entry.txt.
+
+Standard library only. The grader reads /output/entry.txt, so that
+path is tried along with MAKEFUN_OUTPUT_DIR and ./output. Each write
+is guarded on its own, so one unwritable folder does not stop the rest.
+"""
 
 import os
 
@@ -11,31 +15,29 @@ LINE = (
 
 
 def output_dirs():
-    """Places the grader might read entry.txt from, best first."""
     dirs = []
-    env_dir = (os.environ.get("MAKEFUN_OUTPUT_DIR") or "").strip()
+    env_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
     if env_dir:
         dirs.append(env_dir)
     dirs.append("/output")
     dirs.append(os.path.join(os.getcwd(), "output"))
-    # Keep order, drop repeats, so a grader path that matches the
-    # working folder is only written once.
-    return list(dict.fromkeys(dirs))
+    return dirs
 
 
 def main():
-    wrote = False
-    for directory in output_dirs():
+    written = 0
+    for folder in output_dirs():
         try:
-            os.makedirs(directory, exist_ok=True)
-            with open(os.path.join(directory, "entry.txt"), "w", encoding="utf-8") as f:
-                f.write(LINE + "\n")
-            wrote = True
+            os.makedirs(folder, exist_ok=True)
+            path = os.path.join(folder, "entry.txt")
+            with open(path, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(LINE + "\n")
+            written += 1
         except OSError:
-            pass
-    print(LINE)
-    return 0 if wrote else 1
+            continue
+    if written == 0:
+        raise SystemExit("could not write entry.txt anywhere")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
